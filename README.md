@@ -2,6 +2,10 @@
 
 A keyboard-driven terminal email client for triaging several IMAP accounts (Gmail included). It shows a folders sidebar beside a thread list, opens conversations in a popup, and uses lazygit-style single-key actions.
 
+![The thread list: one row per conversation, unread ones marked with a dot](docs/images/thread-list.png)
+
+![A message open in the reader, with the focused link highlighted and its URL in the status line](docs/images/reader-links.png)
+
 ## Features
 
 - Triage several accounts at once, with a folders tree, unread counts and threaded conversations. [Usage](docs/usage.md)
