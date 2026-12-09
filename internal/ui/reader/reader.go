@@ -45,9 +45,9 @@ type body struct {
 	width int
 }
 
-type keys struct{ up, down, pgUp, pgDown, top, bottom, expandAll key.Binding }
+type keys struct{ up, down, pgUp, pgDown, top, bottom, expandAll, nextLink, prevLink key.Binding }
 
-type styles struct{ subject, label, sender, dim, dot, star, sep, err, thumb lipgloss.Style }
+type styles struct{ subject, label, sender, dim, dot, star, sep, err, thumb, link lipgloss.Style }
 
 type Model struct {
 	theme theme.Theme
@@ -63,8 +63,11 @@ type Model struct {
 	bodies   map[mail.UID]body
 
 	width, height, offset int
-	keys                  keys
-	st                    styles
+	// link is the focused link, 1-based in render.Links order; 0 is none.
+	// Anything that changes the lines clears it.
+	link int
+	keys keys
+	st   styles
 }
 
 // New returns an empty reader. now is used for the date's time zone.
@@ -80,6 +83,8 @@ func New(th theme.Theme, now func() time.Time) Model {
 			top:       key.NewBinding(key.WithKeys("g", "home")),
 			bottom:    key.NewBinding(key.WithKeys("G", "end")),
 			expandAll: key.NewBinding(key.WithKeys("space")),
+			nextLink:  key.NewBinding(key.WithKeys("tab")),
+			prevLink:  key.NewBinding(key.WithKeys("shift+tab")),
 		},
 		st: styles{
 			subject: lipgloss.NewStyle().Bold(true),
@@ -91,6 +96,7 @@ func New(th theme.Theme, now func() time.Time) Model {
 			sep:     lipgloss.NewStyle().Foreground(th.BorderColor),
 			err:     th.Error,
 			thumb:   th.Accent,
+			link:    th.Cursor,
 		},
 	}
 }
@@ -100,7 +106,7 @@ func New(th theme.Theme, now func() time.Time) Model {
 func (m Model) Open(account int, folder string, th thread.Thread, focus mail.UID) Model {
 	m.open, m.account, m.folder, m.th = true, account, folder, th
 	m.bodies = map[mail.UID]body{}
-	m.offset = 0
+	m.offset, m.link = 0, 0
 
 	expand := focus
 	m.focus = 0
@@ -166,6 +172,7 @@ func (m Model) SetMessage(uid mail.UID, msg mail.Message, err error) Model {
 		return m
 	}
 	m.bodies = maps.Clone(m.bodies)
+	m.link = 0
 	if err != nil {
 		m.bodies[uid] = body{state: failed, err: err}
 	} else {
@@ -256,6 +263,7 @@ func (m Model) Remove(uids []mail.UID) Model {
 		return m.Close()
 	}
 	m.th = thread.Thread{Messages: msgs}
+	m.link = 0
 	if slices.Contains(uids, m.focus) {
 		m.focus = 0
 	}
@@ -272,6 +280,7 @@ func (m Model) Remove(uids []mail.UID) Model {
 // SetSize records the pane's inner size, for wrapping and scrolling.
 func (m Model) SetSize(w, h int) Model {
 	if w != m.width {
+		m.link = 0
 		m.bodies = maps.Clone(m.bodies)
 		for uid, b := range m.bodies {
 			if b.state == loaded {
@@ -305,6 +314,11 @@ func (m Model) Update(msg tea.Msg) (Model, tea.Cmd) {
 		m.offset = len(m.lines(contentWidth(m.width)))
 	case key.Matches(k, m.keys.expandAll):
 		m.toggleAll()
+		m.link = 0
+	case key.Matches(k, m.keys.nextLink):
+		m.moveLink(1)
+	case key.Matches(k, m.keys.prevLink):
+		m.moveLink(-1)
 	}
 	m.offset = m.clamp(m.offset)
 	return m, nil
@@ -320,6 +334,65 @@ func (m *Model) toggleAll() {
 	m.expanded = map[mail.UID]bool{}
 	for _, s := range m.th.Messages {
 		m.expanded[s.UID] = true
+	}
+}
+
+// Link is the URL of the focused link, or "" when none is.
+func (m Model) Link() string {
+	links := m.links()
+	if m.link < 1 || m.link > len(links) {
+		return ""
+	}
+	return links[m.link-1].URL
+}
+
+// ClearLink unfocuses the focused link.
+func (m Model) ClearLink() Model {
+	m.link = 0
+	return m
+}
+
+func (m Model) links() []render.Link {
+	if !m.open {
+		return nil
+	}
+	return render.Links(m.lines(contentWidth(m.width)))
+}
+
+// moveLink focuses the next (dir 1) or previous (dir -1) link, wrapping
+// around, and scrolls it into view. With none focused it starts from the
+// screen: the first link on it or below, or the last on it or above.
+func (m *Model) moveLink(dir int) {
+	links := m.links()
+	n := len(links)
+	if n == 0 {
+		m.link = 0
+		return
+	}
+	switch {
+	case m.link >= 1 && m.link <= n:
+		m.link = (m.link-1+dir+n)%n + 1
+	case dir > 0:
+		m.link = 1
+		if i := slices.IndexFunc(links, func(l render.Link) bool { return l.Spans[0].Line >= m.offset }); i >= 0 {
+			m.link = i + 1
+		}
+	default:
+		m.link = n
+		for i := n - 1; i >= 0; i-- {
+			if links[i].Spans[0].Line < m.offset+m.height {
+				m.link = i + 1
+				break
+			}
+		}
+	}
+	spans := links[m.link-1].Spans
+	first, last := spans[0].Line, spans[len(spans)-1].Line
+	switch {
+	case first < m.offset:
+		m.offset = first
+	case last >= m.offset+m.height:
+		m.offset = min(last-m.height+1, first)
 	}
 }
 
@@ -356,7 +429,18 @@ func (m Model) View(width, height int) string {
 	lines := m.lines(cw)
 	total := len(lines)
 	offset := max(min(m.offset, total-height), 0)
+	var focused render.Link
+	if m.link > 0 {
+		if links := render.Links(lines); m.link <= len(links) {
+			focused = links[m.link-1]
+		}
+	}
 	lines = slices.Clone(lines[offset:min(offset+height, total)])
+	for _, s := range focused.Spans {
+		if i := s.Line - offset; i >= 0 && i < len(lines) {
+			lines[i] = m.highlight(lines[i], s, focused.URL)
+		}
+	}
 	var bar []string
 	if cw < width {
 		bar = scrollbar.Render(m.st.thumb, height, total, offset)
@@ -369,6 +453,13 @@ func (m Model) View(width, height int) string {
 		lines[i] = l
 	}
 	return strings.Join(lines, "\n")
+}
+
+// highlight restyles the cells of span s in line l as the focused link,
+// keeping it a hyperlink to url.
+func (m Model) highlight(l string, s render.Span, url string) string {
+	text := m.st.link.Render(ansi.Strip(ansi.Cut(l, s.Start, s.End)))
+	return ansi.Cut(l, 0, s.Start) + ansi.SetHyperlink(url) + text + ansi.ResetHyperlink() + ansi.Cut(l, s.End, ansi.StringWidth(l))
 }
 
 func (m Model) lines(width int) []string {
@@ -457,7 +548,7 @@ func (m Model) renderBody(b body, width int) body {
 			return b
 		}
 	}
-	b.lines = strings.Split(render.Wrap(text, width), "\n")
+	b.lines = strings.Split(render.Wrap(render.Linkify(text), width), "\n")
 	return b
 }
 

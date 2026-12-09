@@ -26,10 +26,16 @@
 │                              ││  │   ctrl+r           refresh                  ┃ │                                   │
 │                              ││  │   o                open attachment          ┃ │                                   │
 │                              ││  │                                             ┃ │                                   │
-│                              ││  │ Search (thread list)                        ┃ │                                   │
-│                              ││  │   /                search this folder       ┃ │                                   │
-│                              ││  │   enter            run the search           ┃ │                                   │
-│                              ││  │   esc              clear the search         ┃ │                                   │
+│                              ││  │ Reader                                      ┃ │                                   │
+│                              ││  │   tab              next link                ┃ │                                   │
+│                              ││  │   shift+tab        previous link              │                                   │
+│                              ││  │   enter            open link                  │                                   │
+│                              ││  │   esc              unfocus the link           │                                   │
+│                              ││  │                                               │                                   │
+│                              ││  │ Search (thread list)                          │                                   │
+│                              ││  │   /                search this folder         │                                   │
+│                              ││  │   enter            run the search             │                                   │
+│                              ││  │   esc              clear the search           │                                   │
 │                              ││  │   ctrl+r           run the search again       │                                   │
 │                              ││  │   from: to: cc:    match an address           │                                   │
 │                              ││  │   subject: body:   match a field              │                                   │
@@ -40,12 +46,6 @@
 │                              ││  │                                               │                                   │
 │                              ││  │ Compose                                       │                                   │
 │                              ││  │   r                reply                      │                                   │
-│                              ││  │   R                reply all                  │                                   │
-│                              ││  │   f                forward                    │                                   │
-│                              ││  │   c                new message                │                                   │
-│                              ││  │   enter            edit draft (in Drafts)     │                                   │
-│                              ││  │                                               │                                   │
-│                              ││  │ Composer                                      │                                   │
 │                              ││  ╰───────────────────────────────────────────────╯                                   │
 │                              ││                                                                                      │
 │                              ││                                                                                      │

@@ -229,5 +229,11 @@ func Wrap(text string, width int) string {
 		}
 		lines[i] = strings.Join(wrapped, "\n")
 	}
-	return strings.Join(lines, "\n")
+	out := strings.Join(lines, "\n")
+	if strings.Contains(out, "\x1b]8;") {
+		lines = strings.Split(out, "\n")
+		splitHyperlinks(lines)
+		out = strings.Join(lines, "\n")
+	}
+	return out
 }

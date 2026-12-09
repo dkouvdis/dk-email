@@ -17,7 +17,7 @@
 │                              ││  │   A                connect account            │                                   │
 │                              ││  │   E                edit account               │                                   │
 │                              ││  │   v                split/list                 │                                   │
-│                              ││  │                                             ┃ │                                   │
+│                              ││  │                                               │                                   │
 │                              ││  │ General                                     ┃ │                                   │
 │                              ││  │   ?                help                     ┃ │                                   │
 │                              ││  │   esc              back                     ┃ │                                   │

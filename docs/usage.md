@@ -179,8 +179,27 @@ bottom. A scrollbar on the right shows where you are in a long conversation.
 Links in HTML bodies show only their text, underlined, and the terminal can open
 them: hold cmd (ctrl on Linux) and click, in a terminal that
 supports hyperlinks. dk-email releases the mouse while a popup is open so
-this works. A bare URL shows the URL itself. In plain text bodies a URL is just
-text.
+this works. A bare URL shows the URL itself. URLs in plain text bodies are
+links too. A long URL that wraps stays one link on every line.
+
+You can also use the keyboard in the reader:
+
+- `tab` focuses the next link in the expanded messages, `shift+tab` the
+  previous one. Both wrap around.
+- With no link focused, `tab` starts at the first link on screen or below it,
+  and `shift+tab` at the last link on screen or above it.
+- The focused link is highlighted in the selected-row colours and scrolled into
+  view. The status line shows its real URL, since link text can say anything.
+- `enter` opens the focused link. http and https links open in the system's
+  default app, usually a browser.
+- A `mailto:` link opens the composer from the thread's account, with To, Cc,
+  Subject and Body taken from the link. Other fields, such as bcc, are ignored.
+- Any other scheme is refused.
+- Where nothing can open links (over SSH, or Linux with no display or
+  `xdg-open`), the status line shows "Can't open links here:" and the URL, so
+  you can copy it.
+- `esc` unfocuses the link. A second `esc` closes the reader. Expanding with
+  `space`, resizing, or a body loading also clears the focus.
 
 ### Selecting text
 
@@ -292,6 +311,15 @@ words. The popup is the source of truth.
 `space` expands a collapsed thread and collapses an expanded one in the list.
 In the reader it expands or collapses every message. `ctrl+r` also reconnects
 accounts that failed. `o` works in the reader.
+
+**Reader**
+
+| Key | What it does |
+|---|---|
+| `tab` | next link |
+| `shift+tab` | previous link |
+| `enter` | open link |
+| `esc` | unfocus the link |
 
 **Search (thread list)**
 
