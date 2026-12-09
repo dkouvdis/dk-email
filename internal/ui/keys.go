@@ -18,6 +18,8 @@ type KeyMap struct {
 	Reply, ReplyAll        key.Binding
 	Forward, Compose       key.Binding
 	OpenAttachment         key.Binding
+	NextLink, PrevLink     key.Binding
+	OpenLink               key.Binding
 	Picker, Filter, Search key.Binding
 	JumpAccount            key.Binding
 	Connect, EditAccount   key.Binding
@@ -51,6 +53,9 @@ func DefaultKeyMap() KeyMap {
 		Forward:        b([]string{"f"}, "f", "forward"),
 		Compose:        b([]string{"c"}, "c", "new message"),
 		OpenAttachment: b([]string{"o"}, "o", "open attachment"),
+		NextLink:       b([]string{"tab"}, "tab", "next link"),
+		PrevLink:       b([]string{"shift+tab"}, "shift+tab", "previous link"),
+		OpenLink:       b([]string{"enter"}, "enter", "open link"),
 		Picker:         b([]string{"a"}, "a", "accounts"),
 		Filter:         b([]string{"/"}, "/", "filter folder names"),
 		JumpAccount:    b([]string{"1", "2", "3", "4", "5", "6", "7", "8", "9"}, "1-9", "account inbox"),
@@ -73,6 +78,7 @@ func (k KeyMap) HelpSections() []popup.Section {
 	return []popup.Section{
 		{Title: "Navigation", Keys: []key.Binding{k.Up, k.Down, k.Top, k.Bottom, k.Left, k.Right, k.NextPane, k.PrevPane}},
 		{Title: "Threads", Keys: []key.Binding{k.Open, k.Expand, k.ToggleRead, k.Star, k.Archive, k.Delete, k.Move, k.Refresh, k.OpenAttachment}},
+		{Title: "Reader", Keys: []key.Binding{k.NextLink, k.PrevLink, k.OpenLink, help("esc", "unfocus the link")}},
 		{Title: "Search (thread list)", Keys: []key.Binding{
 			help("/", "search this folder"),
 			help("enter", "run the search"),
@@ -109,7 +115,7 @@ func (k KeyMap) HelpSections() []popup.Section {
 // the end. ? and q are added by the bar itself so they're never cut off.
 func (k KeyMap) hints(focus Pane, reading bool, kind Kind) []key.Binding {
 	if reading {
-		return []key.Binding{k.Up, k.Down, k.Back, k.Expand, k.ToggleRead, k.Star, k.Archive, k.Delete, k.Move, k.Reply, k.Forward, k.OpenAttachment, k.Compose}
+		return []key.Binding{k.Up, k.Down, k.Back, k.NextLink, k.Expand, k.ToggleRead, k.Star, k.Archive, k.Delete, k.Move, k.Reply, k.Forward, k.OpenAttachment, k.Compose}
 	}
 	keys := []key.Binding{k.Up, k.Down, k.Open}
 	if kind == KindList {

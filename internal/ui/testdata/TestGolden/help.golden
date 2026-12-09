@@ -8,7 +8,7 @@
 │                              ││  │   j/↓              down                     ┃ │                                   │
 │ Work                         ││  │   g                top                      ┃ │                                   │
 │   Inbox                    1 ││  │   G                bottom                   ┃ │                                   │
-│   Archive                    ││  │   h/←              left pane                ┃ │                                   │
+│   Archive                    ││  │   h/←              left pane                  │                                   │
 │                              ││  │   l/→              right pane                 │                                   │
 │                              ││  │   tab              next pane                  │                                   │
 │                              ││  │   shift+tab        previous pane              │                                   │

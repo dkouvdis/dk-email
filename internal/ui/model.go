@@ -295,6 +295,8 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m.handleDraftOpened(msg)
 	case attachmentMsg:
 		return m.handleAttachment(msg)
+	case linkMsg:
+		return m.handleLink(msg)
 	case completedMsg:
 		return m.handleCompleted(msg)
 	case attachReadMsg:
@@ -398,9 +400,17 @@ func (m Model) handleKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	}
 	if m.readerPopup {
 		switch {
+		case key.Matches(msg, m.keys.Back) && m.read.Link() != "":
+			m.read = m.read.ClearLink()
+			return m, nil
 		case key.Matches(msg, m.keys.Back):
 			m.readerPopup = false
 			m.log.Debug("popup closed", "popup", "reader")
+			return m, nil
+		case key.Matches(msg, m.keys.Open):
+			if link := m.read.Link(); link != "" {
+				return m.openLink(link)
+			}
 			return m, nil
 		case key.Matches(msg, m.keys.Help):
 			m.showHelp = true
@@ -422,6 +432,14 @@ func (m Model) handleKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 			return m.triage(msg)
 		}
 		m.read, _ = m.read.Update(msg)
+		// Link text can say anything: show where the focused link goes.
+		if key.Matches(msg, m.keys.NextLink, m.keys.PrevLink) {
+			if link := m.read.Link(); link != "" {
+				m.setStatus(link)
+			} else {
+				m.setStatus("No links.")
+			}
+		}
 		return m, m.fetchMissing()
 	}
 
