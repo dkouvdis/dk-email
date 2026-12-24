@@ -1,0 +1,76 @@
+name: Tag release
+
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: Version part to increase
+        required: true
+        type: choice
+        options: [patch, minor, major]
+        default: patch
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tag-release
+  cancel-in-progress: false
+
+jobs:
+  tag:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check branch and deploy key
+        env:
+          HAS_KEY: ${{ secrets.RELEASE_DEPLOY_KEY != '' }}
+        run: |
+          if [ "$GITHUB_REF" != "refs/heads/master" ]; then
+            echo "::error::Run this workflow on master, not $GITHUB_REF."
+            exit 1
+          fi
+          if [ "$HAS_KEY" != "true" ]; then
+            echo "::error::The RELEASE_DEPLOY_KEY secret is not set. See Releasing in CONTRIBUTING.md."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          ssh-key: ${{ secrets.RELEASE_DEPLOY_KEY }}
+
+      - name: Create and push tag
+        env:
+          BUMP: ${{ inputs.bump }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          stable='^v[0-9]+\.[0-9]+\.[0-9]+$'
+          latest="$(git tag --list | { grep -E "$stable" || true; } | sort -V | tail -n 1)"
+          latest="${latest:-v0.0.0}"
+
+          at_head="$(git tag --points-at HEAD | { grep -E "$stable" || true; })"
+          if [ -n "$at_head" ]; then
+            echo "::error::HEAD is already tagged ${at_head//$'\n'/ }; nothing new to release."
+            exit 1
+          fi
+
+          IFS=. read -r major minor patch <<<"${latest#v}"
+          case "$BUMP" in
+            major) major=$((10#$major + 1)) minor=0 patch=0 ;;
+            minor) minor=$((10#$minor + 1)) patch=0 ;;
+            patch) patch=$((10#$patch + 1)) ;;
+            *)
+              echo "::error::Unknown bump: $BUMP"
+              exit 1
+              ;;
+          esac
+          new="v$major.$minor.$patch"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$new" -m "$new"
+          git push origin "refs/tags/$new"
+
+          echo "Tagged $new (was $latest)" >>"$GITHUB_STEP_SUMMARY"
